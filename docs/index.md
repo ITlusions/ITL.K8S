@@ -4,7 +4,7 @@ Documents are grouped into numbered folders. Each file is named `x.y-title.md`, 
 
 ## 1. Cluster
 
-The live design: Talos, Cilium (with Hubble), Tetragon, MetalLB with BGP, Traefik (with a standalone WAF), cert-manager, Longhorn, Keycloak, and the ITL website. `external-dns`, Argo CD, and Prefect are not currently deployed.
+The live design: Talos, Cilium (with Hubble), Tetragon, MetalLB with BGP, Traefik (with a standalone WAF), cert-manager (plus `ITL.CertManager.CA`'s own two-tier internal CA on top of it), external-dns, Longhorn, CloudNativePG, SPIRE (HA, 2 replicas on Postgres as of 2026-10-31), Keycloak, and the ITL website. Kyverno is scaffolded but not yet deployed. Argo CD and Prefect are not currently deployed.
 
 - [1.1 Architecture](1-cluster/1.1-architecture.md): the node roles, the network, the component versions, and the main diagram.
 - [1.2 Deployment](1-cluster/1.2-deployment.md): build the cluster from scratch, with the checklist, the unattended script, and phase two.
@@ -22,11 +22,31 @@ Cilium, Tetragon, Longhorn, Traefik, and metrics-server are each deployed from t
 - [`ITL.Longhorn`](https://github.com/ITlusions/ITL.Longhorn): storage, storage classes, UI Ingress - see its own `docs/` for details.
 - [`ITL.Traefik`](https://github.com/ITlusions/ITL.Traefik): ingress, ACLs, the standalone WAF.
 - [`ITL.K8s.MetricsServer`](https://github.com/ITlusions/ITL.K8s.MetricsServer): `kubectl top` / HPA support.
-- [`ITL.Keycloak.Tenants`](https://github.com/ITlusions/ITL.Keycloak.Tenants): the Keycloak server itself (via the Keycloak Operator), realm/group/client-scope bootstrap automation. Renamed from `ITL.Keycloack.Tenants` 2026-10-24 (typo fix). Per-app OIDC clients (e.g. `ITL.Headscale`, `ITL.Headscale.UI`) are each owned by their own chart instead - see [3.4 Personas and roles](3-authentication/3.4-personas-and-roles.md).
+- [`ITL.Keycloak.Tenants`](https://github.com/ITlusions/ITL.Keycloak.Tenants): the Keycloak server itself (via the Keycloak Operator), realm/group/client-scope bootstrap automation - now also the declarative home for the `spire-trust` identity provider (validates SPIFFE JWT-SVID signatures against `ITL.Identity.Spire`'s JWKS; see that repo's own token-exchange doc). Per-app OIDC clients (e.g. `ITL.Headscale`, `ITL.Headscale.UI`) are each owned by their own chart instead - see [3.4 Personas and roles](3-authentication/3.4-personas-and-roles.md).
+- [`ITL.Identity.Spire`](https://github.com/ITlusions/ITL.Identity.Spire): cryptographic workload identity (X.509-SVID/JWT-SVID), issued per-pod, independent of Keycloak. `itl-spire` namespace, HA (2 `spire-server` replicas on CNPG Postgres), plus Tornjak (admin UI) and a public OIDC discovery endpoint (`trust.itlusions.com`) for JWT-SVID signature verification. Real consumers: `ITL.Openproject.fork`'s mTLS-to-Postgres, and two example charts in that repo's own `examples/` showing the JWT-SVID path (one with real signature verification, one with an explored-but-disabled Keycloak exchange) - see that repo's own `docs/index.md` for all of it. Two empty leftover namespaces from earlier install attempts, `spire-server` and `spire-system`, are cleanup candidates, not part of the live deployment.
+- `ITL.CertManager.CA` (private repo): a two-tier internal CA (root + intermediate, multiple intermediates for separate trust boundaries) issued via cert-manager - the classic CN-matching X.509 path for things SPIFFE SVIDs can't satisfy directly (e.g. CNPG's `clientcert=verify-full`). Live, deployed. See that repo's own `docs/` for the architecture and the CNPG-compatibility bugs found building it.
+- [`ITL.Kyverno`](https://github.com/ITlusions/ITL.Kyverno): Kubernetes-native policy engine (mutate/validate/generate admission control), introduced as reusable cluster infrastructure rather than one-off per-app fixes. **Scaffolded 2026-10-29, not yet deployed** - first planned policy is a cluster-wide non-root `securityContext` mutation for any `spiffe-helper` sidecar container (the `ITL.Identity.Spire` workload-identity pattern), instead of patching every consuming app chart individually.
+
+**`local-registry`** namespace: a self-hosted container registry (`registry` Deployment), running live, not yet tracked by any `ITL.*` repo or doc - gap found 2026-10-29, not yet investigated (which images it serves, whether it's load-bearing or a leftover from cluster bootstrapping).
 
 `ITL.AuthGateway` is different from the above: it's a Helm *library* chart other charts depend on, not a wrapper around an upstream chart.
 
 - [`ITL.AuthGateway`](https://github.com/ITlusions/ITL.AuthGateway): reusable Keycloak OIDC forward-auth (`oauth2-proxy` + Traefik `forwardAuth` Middleware + optional `KeycloakOIDCClient`), for wrapping a service into other charts' templates. Unreleased, built for the [Hubble UI OIDC plan](3-authentication/3.3-hubble-ui-oidc-plan.md).
+
+## Applications (separate repos)
+
+Live on the cluster, each with its own chart repo. None of these have manifests or docs in `ITL.K8s` itself - see the linked repo for config, values, and any app-specific docs.
+
+- [`ITL.Forgejo`](https://github.com/ITlusions/ITL.Forgejo): self-hosted git server, `forgejo` namespace.
+- [`ITL.Headscale`](https://github.com/ITlusions/ITL.Headscale): self-hosted Tailscale-compatible coordination server, `itl-headscale` namespace.
+- [`ITL.Headscale.UI`](https://github.com/ITlusions/ITL.Headscale.UI): Headplane admin UI for Headscale, `itl-headscale-ui` namespace. **Known gap, found 2026-10-31**: Headplane authenticates to Headscale's API with a static key that never rotates (`headplane-headscale-api-key` Secret) - Headscale has no SPIFFE/OIDC support for its own API, so the real fix is scheduled rotation (`headscale apikeys create --expiration ...`), not a workload-identity change. Not yet built.
+- [`ITL.Wireguard`](https://github.com/ITlusions/ITL.Wireguard): standalone WireGuard VPN, `itl-wireguard` namespace.
+- [`ITL.Matrix.Synapse`](https://github.com/ITlusions/ITL.Matrix.Synapse): Matrix homeserver (Synapse), Element Web, Sydent, landing/well-known pages, `matrix` namespace.
+- [`ITL.MatrixAuthService`](https://github.com/ITlusions/ITL.MatrixAuthService): MAS (Matrix Authentication Service), OIDC login for the Matrix stack via Keycloak, `matrix-auth` namespace.
+- [`ITL.Nextcloud`](https://github.com/ITlusions/ITL.Nextcloud): self-hosted Nextcloud, `nextcloud` namespace.
+- [`ITL.Openproject.fork`](https://github.com/ITlusions/ITL.Openproject.fork): self-hosted OpenProject (ITL fork, custom licence module, private repo), `openproject-lab` namespace (lab release; the plain `openproject` namespace is an empty leftover from an earlier naming attempt - cleanup candidate). First real consumer of SPIRE-issued mTLS to its own database - see that repo's docs. Its `admin-sync` CronJob's last two scheduled runs failed (noticed 2026-10-31, not yet investigated).
+
+**`ITL.CNPG.Cluster`** (https://github.com/ITlusions/ITL.CNPG.Cluster): CloudNativePG operator, `cnpg-system` namespace. Six managed `Cluster` CRs as of 2026-10-31, all healthy: `forgejo-db` (`forgejo`), `mas-db` (`matrix-auth`), `matrix-synapse-db` (`matrix`), `nextcloud-db` (`nextcloud`), `openproject-db` (`openproject-lab`), and `spire-postgres` (`itl-spire` - SPIRE server's own HA datastore, added 2026-10-31). `itl-keycloak`'s own Postgres still runs as a plain StatefulSet, not through CNPG.
 
 ## 2. Network
 
@@ -54,11 +74,6 @@ Cilium, Tetragon, Longhorn, Traefik, and metrics-server are each deployed from t
 
 - [6.1 Backup strategy](6-operations/6.1-backup-strategy.md): what to back up, and the etcd snapshot procedure.
 - [6.2 Keycloak restore plan](6-operations/6.2-keycloak-restore.md): the database dump and realm exports, what they restore, and the steps.
-
-## Security
-
-- [PHP CVE-2026-109618 / CVE-2026-109619 investigation](security/php-cve-2026-109618-investigation.md): source review, fuzzing with AddressSanitizer, and the open crash under investigation. Not confirmed as the published bug.
-- [YARA rules for PHP CVE-2026-109618](../security/yara/php-cve-2026-109618.yar): detection rules for session files, saved multipart requests, and webshells, with a test script (`security/yara/test_rules.py`).
 
 ## 0. Historical
 
