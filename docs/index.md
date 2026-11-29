@@ -37,7 +37,7 @@ Cilium, Tetragon, Longhorn, Traefik, and metrics-server are each deployed from t
 
 Live on the cluster, each with its own chart repo. None of these have manifests or docs in `ITL.K8s` itself - see the linked repo for config, values, and any app-specific docs.
 
-- [`ITL.Forgejo`](https://github.com/ITlusions/ITL.Forgejo): self-hosted git server, `forgejo` namespace.
+- [`ITL.Forgejo`](https://github.com/ITlusions/ITL.Forgejo): self-hosted git server, `forgejo` namespace. Documented in this repo, see [7. Applications](#7-applications) below - OIDC/SSO setup, CI integrations, and the Actions runner pool.
 - [`ITL.Headscale`](https://github.com/ITlusions/ITL.Headscale): self-hosted Tailscale-compatible coordination server, `itl-headscale` namespace.
 - [`ITL.Headscale.UI`](https://github.com/ITlusions/ITL.Headscale.UI): Headplane admin UI for Headscale, `itl-headscale-ui` namespace. **Known gap, found 2026-10-31**: Headplane authenticates to Headscale's API with a static key that never rotates (`headplane-headscale-api-key` Secret) - Headscale has no SPIFFE/OIDC support for its own API, so the real fix is scheduled rotation (`headscale apikeys create --expiration ...`), not a workload-identity change. Not yet built.
 - [`ITL.Wireguard`](https://github.com/ITlusions/ITL.Wireguard): standalone WireGuard VPN, `itl-wireguard` namespace.
@@ -74,6 +74,14 @@ Live on the cluster, each with its own chart repo. None of these have manifests 
 
 - [6.1 Backup strategy](6-operations/6.1-backup-strategy.md): what to back up, and the etcd snapshot procedure.
 - [6.2 Keycloak restore plan](6-operations/6.2-keycloak-restore.md): the database dump and realm exports, what they restore, and the steps.
+
+## 7. Applications
+
+Docs for an application that's substantial enough to need more than the one-line bullet under "Applications (separate repos)" above. Most apps don't have a numbered section; the absence of one isn't a gap.
+
+- [7.1 Forgejo](7-applications/7.1-forgejo.md): OIDC/SSO login (now a public Keycloak client), the confirmed Keycloak Operator 26.8.2 gap around `DEVICE` login flow, `itlc login --scope git`, and the Actions runner pool's container-image gotcha.
+- [7.1.1 CI integrations](7-applications/7.1.1-ci-integrations.md): the `CIIntegration` CRD, what it automates, and which repos currently use it.
+- [7.1.2 Keycloak groups to Forgejo roles (plan)](7-applications/7.1.2-group-role-mapping-plan.md): not yet built.
 
 ## 0. Historical
 
