@@ -79,9 +79,9 @@ Live on the cluster, each with its own chart repo. None of these have manifests 
 
 Docs for an application that's substantial enough to need more than the one-line bullet under "Applications (separate repos)" above. Most apps don't have a numbered section; the absence of one isn't a gap.
 
-- [7.1 Forgejo](7-applications/7.1-forgejo/7.1-forgejo.md): OIDC/SSO login (now a public Keycloak client), the confirmed Keycloak Operator 26.8.2 gap around `DEVICE` login flow, `itlc login --scope git`, and the Actions runner pool's container-image gotcha.
+- [7.1 Forgejo](7-applications/7.1-forgejo/7.1-forgejo.md): entry point - links to the [user](7-applications/7.1-forgejo/7.1-user-guide.md), [developer](7-applications/7.1-forgejo/7.1-developer-guide.md) and [platform admin](7-applications/7.1-forgejo/7.1-platform-admin-guide.md) guides, plus the deeper technical reference below.
 - [7.1.1 CI integrations](7-applications/7.1-forgejo/7.1.1-ci-integrations.md): the `CIIntegration` CRD, what it automates, and which repos currently use it.
-- [7.1.2 Keycloak groups to Forgejo roles (plan)](7-applications/7.1-forgejo/7.1.2-group-role-mapping-plan.md): not yet built.
+- [7.1.2 Org RBAC](7-applications/7.1-forgejo/7.1.2-group-role-mapping-plan.md): the `OrgRbac` CRD - **built and live**, Keycloak groups to Forgejo org/team membership, for both `ITlusions` and `SPOTinfo`.
 
 ## 0. Historical
 
