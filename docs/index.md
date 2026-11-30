@@ -58,6 +58,7 @@ Live on the cluster, each with its own chart repo. None of these have manifests 
 - [3.2 Emergency access](3-authentication/3.2-emergency-access.md): break-glass procedures.
 - [3.3 Hubble UI OIDC plan](3-authentication/3.3-hubble-ui-oidc-plan.md): internal exposure and Keycloak login for Hubble UI. Planned, not yet implemented.
 - [3.4 Personas and roles](3-authentication/3.4-personas-and-roles.md): who gets what, mapped to Keycloak groups and each app's role model. Draft, no real people assigned yet.
+- [3.5 Keycloak governance model](3-authentication/3.5-keycloak-governance-model.md): the authoritative, cluster-wide groups/roles/naming convention - groups as cohort, roles as grant, clients as credential. Applied concretely to Forgejo in `ITL.Forgejo`'s own `docs/4-org-rbac/4.2-keycloak-governance.md`, which cross-links back here rather than duplicating it.
 
 ## 4. Storage
 
@@ -82,7 +83,7 @@ Docs for an application that's substantial enough to need more than the one-line
 - [7.1 Forgejo](7-applications/7.1-forgejo/7.1-forgejo.md): entry point - links to the [user](7-applications/7.1-forgejo/7.1.1-guides/7.1.1.1-user-guide.md), [developer](7-applications/7.1-forgejo/7.1.1-guides/7.1.1.2-developer-guide.md) and [platform admin](7-applications/7.1-forgejo/7.1.1-guides/7.1.1.3-platform-admin-guide.md) guides, plus the deeper technical reference below.
 - [7.1.2.1 CI integrations](7-applications/7.1-forgejo/7.1.2-reference/7.1.2.1-ci-integrations.md): the `CIIntegration` CRD, what it automates, and which repos currently use it.
 - [7.1.2.2 Org RBAC](7-applications/7.1-forgejo/7.1.2-reference/7.1.2.2-group-role-mapping-plan.md): the `OrgRbac` CRD - **built and live**, Keycloak groups to Forgejo org/team membership, for both `ITlusions` and `SPOTinfo`.
-- [7.1.7 How-to's](7-applications/7.1-forgejo/7.1.3-how-tos/): short, task-only recipes (login, grant access, onboard CI, create an org, trigger a reconciler) - no background, just the steps.
+- [7.1.3 How-to's](7-applications/7.1-forgejo/7.1.3-how-tos/): short, task-only recipes (login, grant access, onboard CI, create an org, trigger a reconciler, pip install) - no background, just the steps.
 
 ## 0. Historical
 
